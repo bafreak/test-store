@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Test store</title>
+<style>
+  :root { --ink:#16181d; --muted:#5b6170; --line:#d9dce3; --paper:#f6f4ef; --accent:#1f3b73; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: Georgia, "Times New Roman", serif; color:var(--ink); background:var(--paper); }
+  .bar { background:#fff; border-bottom:1px solid var(--line); padding:12px 20px; font:600 13px/1.2 system-ui, sans-serif; letter-spacing:.08em; text-transform:uppercase; display:flex; justify-content:space-between; }
+  .bar span:last-child { color:#a33; }
+  main { max-width:860px; margin:0 auto; padding:28px 20px 60px; display:grid; gap:28px; }
+  .photo { background:#fff; border:1px solid var(--line); border-radius:6px; overflow:hidden; align-self:start; }
+  .photo img { width:100%; height:auto; display:block; }
+  h1 { font-size:30px; margin:4px 0 6px; font-weight:700; }
+  .price { font-size:22px; margin:0 0 18px; }
+  p.desc { color:var(--muted); line-height:1.55; margin:0 0 22px; font-size:16px; }
+  .buy { width:100%; padding:16px; font:700 16px system-ui, sans-serif; color:#fff; background:var(--accent); border:0; border-radius:4px; cursor:pointer; }
+  .buy:disabled { opacity:.55; cursor:default; }
+  .note { font:13px/1.5 system-ui, sans-serif; color:var(--muted); margin-top:12px; }
+  .msg { font:15px/1.5 system-ui, sans-serif; padding:14px 16px; border-radius:4px; margin-bottom:18px; display:none; }
+  .msg.ok { display:block; background:#e8f3ea; border:1px solid #b9dcc0; }
+  .msg.err { display:block; background:#fbeaea; border:1px solid #e9bcbc; }
+  ul.facts { font:14px/1.7 system-ui, sans-serif; color:var(--muted); padding-left:18px; margin:22px 0 0; }
+</style>
+</head>
+<body>
+<div class="bar"><span>Test store</span><span>Test mode: no real charges</span></div>
+<main>
+  <div class="photo">
+    <img src="hat-picture.png" alt="Navy sample hat: UNITED STATES OF AMERICA in gold around a green and tan terrain map of the states; front, left side and back">
+  </div>
+  <div>
+    <div id="msg" class="msg" role="status"></div>
+    <h1>Navy sample hat</h1>
+    <div class="price">$32.00</div>
+    <p class="desc">A stitching sample on a classic cotton dad hat. Made to order.</p>
+    <button class="buy" id="buy">Buy</button>
+    <div class="note">Shipping $4.95 in the US. You pay on Stripe's secure page; this site never sees your card.</div>
+    <ul class="facts">
+      <li>One size, adjustable strap</li>
+      <li>Stitched on the front, left side and back</li>
+      <li>Made and shipped by our print partner</li>
+    </ul>
+  </div>
+</main>
+<script>
+  // The only setting on this page: your Supabase project's function address.
+  // Example: https://abcdefghijklmnop.supabase.co/functions/v1/create-checkout
+  const CHECKOUT_URL = "https://cohwxchkzzoyhnujgecq.supabase.co/functions/v1/create-checkout";
+
+  const buy = document.getElementById("buy");
+  const msg = document.getElementById("msg");
+
+  const q = new URLSearchParams(location.search);
+  if (q.get("paid")) { msg.className = "msg ok"; msg.textContent = "Order received. A printer draft is waiting for review; you'll get Stripe's receipt by email."; }
+  if (q.get("canceled")) { msg.className = "msg err"; msg.textContent = "Checkout canceled. Nothing was charged."; }
+
+  buy.onclick = async () => {
+    buy.disabled = true; buy.textContent = "Opening checkout…";
+    try {
+      const r = await fetch(CHECKOUT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sku: "test-hat", size: "One size" }),
+      });
+      const data = await r.json();
+      if (!r.ok || !data.url) throw new Error(data.error || "Checkout did not open");
+      location.href = data.url;
+    } catch (e) {
+      msg.className = "msg err"; msg.textContent = "Couldn't open checkout: " + e.message;
+      buy.disabled = false; buy.textContent = "Buy";
+    }
+  };
+</script>
+</body>
+</html>
